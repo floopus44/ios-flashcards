@@ -1,0 +1,12 @@
+{
+  "always_run_in_app" : false,
+  "icon" : {
+    "color" : "purple",
+    "glyph" : "magic"
+  },
+  "name" : "Vocab-Trainer (widget)",
+  "script" : "const appName = \"Vocab Trainer\"\nconst local = true\n\n\nlet fm = FileManager.local()\nif (!local) {\n  fm = FileManager.iCloud()\n}\nlet path = fm.joinPath(fm.documentsDirectory(), appName)\n\nif (!fm.fileExists(path)) {\n  Script.complete()\n  return\n}\n\nlet decks = []\n\nconst t = new Date()\nconst df = new DateFormatter()\ndf.dateFormat = \"yyyy-MM-dd\"\nconst today = df.string(t).split('-')\n\nfor (const f of fm.listContents(path)) {\n  if (!f.includes('.')) {\n    let dueCards = 0\n    let totalCards = 0\n    for (const c of fm.listContents(fm.joinPath(path, f))) {\n      let json = JSON.parse(fm.readString(fm.joinPath(fm.joinPath(path, f), c)))\n      \n      if (json == null) {\n        let widget = new ListWidget()\n        widget.addText('Buggy card:' + c)\n        if (json != null) {\n          widget.addText(json)\n        }\n        Script.setWidget(widget)\n        widget.presentLarge()\n        return\n        \n      }\n      \n      \n      let due = json.due.split('-')\n      \n      let y = parseInt(due[0])\n      let m = parseInt(due[1])\n      let d = parseInt(due[2])\n      \n      totalCards += 1\n      \n      if (y < today[0]) {\n        dueCards += 1\n      } else if (y == today[0]) {\n        if (m < today[1]) {\n          dueCards += 1\n        } else if (m == today[1]) {\n          if (d <= today[2]) {\n            dueCards += 1\n          }\n        }\n      }\n    }\n    decks.push([f, dueCards, totalCards])\n  }\n}\n\nlet widget = new ListWidget()\nfor (const d of decks) {\n  if (d[1] == 0) {\n    widget.addText('Finished studying for now')\n  } else {\n    widget.addText(d[0] + ' - due: ' + d[1] + ' \/ ' + d[2])\n  }\n}\nwidget.presentLarge()\nScript.setWidget(widget)",
+  "share_sheet_inputs" : [
+
+  ]
+}
